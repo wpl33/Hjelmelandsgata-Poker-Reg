@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Poker Tournament Control Center</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; background:#f8fafc; padding:12px; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#0f172a; }
+    .container { max-width:1280px; margin:0 auto; display:grid; gap:16px; transition:max-width .2s ease; }
+    .container.mode-web { max-width:1280px; }
+    .container.mode-tablet { max-width:820px; }
+    .container.mode-mobile { max-width:430px; }
+    .view-toggle { background:#fff; border:1px solid #e2e8f0; border-radius:18px; padding:8px; display:flex; gap:8px; box-shadow:0 8px 24px rgba(15,23,42,.06); position:sticky; top:8px; z-index:10; }
+    .view-toggle button { flex:1; min-height:42px; font-size:14px; border-radius:12px; background:#f8fafc; color:#0f172a; border:1px solid #e2e8f0; }
+    .view-toggle button.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+    .hero { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; border-radius:24px; padding:20px; display:grid; gap:16px; }
+    .kicker { font-size:12px; opacity:.8; margin-bottom:8px; }
+    h1 { font-size:clamp(28px,5vw,44px); margin:0; }
+    .subtitle { margin-top:8px; font-size:16px; color:#cbd5e1; max-width:760px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+    .stat-card { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:14px; }
+    .stat-label { font-size:13px; color:#cbd5e1; margin-bottom:6px; }
+    .stat-value { font-size:22px; font-weight:800; word-break:break-word; }
+    .main-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr)); gap:16px; }
+    .panel { background:#fff; border-radius:24px; padding:18px; box-shadow:0 8px 24px rgba(15,23,42,.08); }
+    .panel h2 { font-size:22px; font-weight:800; margin:0 0 4px; }
+    .desc { font-size:15px; color:#64748b; margin:0 0 16px; }
+    label { display:block; font-size:14px; font-weight:700; margin-bottom:8px; }
+    input, select { width:100%; min-height:52px; padding:12px 14px; border-radius:14px; border:1px solid #cbd5e1; font-size:18px; background:#fff; }
+    button { min-height:54px; border:0; border-radius:14px; background:#0f172a; color:#fff; font-size:17px; font-weight:800; padding:12px 16px; cursor:pointer; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .secondary { background:#475569; }
+    .outline { background:#fff; color:#0f172a; border:1px solid #cbd5e1; }
+    .export { background:#047857; }
+    .danger { background:#991b1b; }
+    .grid2 { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px; }
+    .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:16px; }
+    .metric-card, .mini-stat { background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:12px; }
+    .muted { font-size:13px; color:#64748b; }
+    .metric-value { font-size:26px; font-weight:800; margin-top:6px; }
+    .timer-box { border-radius:22px; background:#0f172a; color:#fff; padding:22px; text-align:center; }
+    .timer-level { font-size:18px; color:#cbd5e1; margin-bottom:8px; }
+    .timer-text { font-size:clamp(48px,10vw,86px); font-weight:900; letter-spacing:2px; }
+    .add-row { display:grid; grid-template-columns:1fr auto; gap:10px; margin-bottom:16px; }
+    .player-grid, .log-box, .payout-box { display:grid; gap:12px; }
+    .player-card, .log-item, .chip-row, .payout-panel { border:1px solid #e2e8f0; border-radius:18px; padding:14px; background:#fff; }
+    .player-header, .log-item { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .player-name { font-size:18px; font-weight:800; }
+    .badge { border-radius:999px; padding:7px 11px; font-size:12px; font-weight:800; background:#dcfce7; color:#166534; border:1px solid #bbf7d0; text-transform:capitalize; }
+    .player-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+    .mini-label { font-size:12px; color:#64748b; }
+    .mini-value { font-size:16px; font-weight:800; margin-top:4px; }
+    .settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+    .log-box { max-height:460px; overflow:auto; }
+    .log-time { font-size:13px; color:#64748b; white-space:nowrap; }
+    .finalists-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px; }
+    .chip-row { display:grid; grid-template-columns:1fr 160px; gap:12px; align-items:center; margin-bottom:10px; }
+    .big-number { font-size:32px; font-weight:900; margin-top:6px; }
+    .payout-title { font-weight:800; margin-top:6px; }
+    .blind-structure { display:grid; gap:8px; margin-top:12px; text-align:left; }
+    .blind-row { display:flex; justify-content:space-between; gap:10px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.08); border-radius:12px; padding:9px 11px; }
+    .blind-row.current { background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.35); }
+    .mode-tablet .main-grid { grid-template-columns:1fr; }
+    .mode-mobile { gap:12px; }
+    .mode-mobile .hero, .mode-mobile .panel { border-radius:18px; padding:14px; }
+    .mode-mobile .stats, .mode-mobile .main-grid, .mode-mobile .finalists-grid, .mode-mobile .settings-grid, .mode-mobile .grid2, .mode-mobile .grid3, .mode-mobile .player-stats, .mode-mobile .add-row, .mode-mobile .chip-row { grid-template-columns:1fr; }
+    .mode-mobile .timer-text { font-size:48px; }
+    .mode-mobile input, .mode-mobile select, .mode-mobile button { min-height:48px; font-size:16px; }
+    @media (max-width:640px){ .add-row,.chip-row{ grid-template-columns:1fr; } .grid3{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div id="app" class="container"></div>
+
+<script>
+const STORAGE_KEY = "poker-home-app-state-html-v1";
+const DEFAULT_TIMER_SECONDS = 30 * 60;
+const BLIND_LEVELS = ["100-200", "200-400", "300-600", "400-800", "500-1000", "600-1200", "800-1600", "1000-2000"];
+const BLIND_MINUTE_OPTIONS = [5,10,15,20,25,30,35,40,45,50,55,60];
+const defaultSettings = { tournamentName:"Storhaug Pokerklubb", buyInAmount:200, startTime:"18:00", gameStarted:false, blindLevelMinutes:30 };
+let state = loadState();
+let timerInterval = null;
+let audioContext = null;
+
+function createId(){ return Math.random().toString(36).slice(2,10); }
+function nowTimeValue(){ const d=new Date(); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+function timestampValue(){ return new Date().toISOString(); }
+function currency(amount){ return new Intl.NumberFormat("nb-NO",{style:"currency",currency:"NOK",maximumFractionDigits:0}).format(amount||0); }
+function formatTimer(seconds){ const mins=Math.floor(seconds/60), secs=seconds%60; return `${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`; }
+function escapeHtml(value){ return String(value ?? "").replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+function loadState(){
+  const fallback = { settings:{...defaultSettings}, players:[], activityLog:[{id:createId(), time:nowTimeValue(), eventType:"system", notes:"Tournament lobby created."}], undoStack:[], newPlayerName:"", selectedPlayerId:"", timerSeconds:DEFAULT_TIMER_SECONDS, timerRunning:false, blindLevel:1, viewMode:"web" };
+  try { const loaded = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; return {...fallback, ...loaded, settings:{...fallback.settings, ...(loaded.settings || {}), addOnAmount:undefined, rebuyCloseTime:undefined, addOnsPerPlayer:undefined}, viewMode:loaded.viewMode || "web"}; } catch { return fallback; }
+}
+function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify({...state, timerRunning:false})); }
+function saveUndoSnapshot(){ state.undoStack = [{ players: structuredClone(state.players), activityLog: structuredClone(state.activityLog), settings: structuredClone(state.settings) }, ...state.undoStack.slice(0,19)]; }
+function pushLog(entry){ state.activityLog = [{ id:createId(), time:nowTimeValue(), ...entry }, ...state.activityLog]; }
+function totals(){
+  const totalEntries = state.players.reduce((s,p)=>s+p.buyIns,0);
+  const totalAddOns = state.players.reduce((s,p)=>s+p.addOns,0);
+  const prizePool = (totalEntries + totalAddOns) * state.settings.buyInAmount;
+  const activePlayers = state.players.filter(p=>p.status === "active").length;
+  const finalists = state.players.map(p=>({...p, chips:Number(p.finalChips || 0)})).filter(p=>p.chips>0).sort((a,b)=>b.chips-a.chips).slice(0,2);
+  const chipTotal = finalists.reduce((s,p)=>s+p.chips,0);
+  const firstPayout = chipTotal>0 && finalists[0] ? Math.round((finalists[0].chips/chipTotal)*prizePool) : 0;
+  const secondPayout = chipTotal>0 && finalists[1] ? prizePool-firstPayout : 0;
+  const rebuyAllowed = state.settings.gameStarted;
+  return { totalEntries,totalAddOns,prizePool,activePlayers,finalists,firstPayout,secondPayout,rebuyAllowed };
+}
+function render(){
+  const t = totals();
+  const app = document.getElementById("app");
+  app.className = `container mode-${state.viewMode || "web"}`;
+  app.innerHTML = `
+    ${viewToggle()}
+    <header class="hero">
+      <div><div class="kicker">Home Tournament Control Center</div><h1>${escapeHtml(state.settings.tournamentName)}</h1><p class="subtitle">Poker tracker with Web, Tablet, and Mobile layouts, unlimited add-ons, blind structure, activity log, and Excel export.</p></div>
+      <div class="stats">
+        ${stat("Players", state.players.length)} ${stat("Prize Pool", currency(t.prizePool))} ${stat("Rebuy", t.rebuyAllowed ? "Available" : "Start game")} ${stat("Blinds", currentBlindText())}
+      </div>
+    </header>
+    <main class="main-grid">
+      ${panel("Quick actions", "No bust button. Rebuy means the player has busted and bought back in.", quickActions(t))}
+      ${panel("Blind timer", `${state.settings.blindLevelMinutes}-minute levels with flute-style sound when blinds increase.`, blindTimer())}
+      ${panel("Players", "Large touch targets for tablet and mobile.", playersHtml(t))}
+      ${panel("Recent activity", "Used as source for Excel export.", activityHtml())}
+      ${panel("Tournament settings", "Configure the game before starting.", settingsHtml())}
+    </main>
+    ${panel("1st and 2nd place payout split", "Enter final chip counts for the final two players.", payoutsHtml(t))}
+  `;
+  wireEvents();
+  persist();
+}
+function viewToggle(){ return `<div class="view-toggle"><button data-view="web" class="${state.viewMode==='web'?'active':''}">Web</button><button data-view="tablet" class="${state.viewMode==='tablet'?'active':''}">Tablet</button><button data-view="mobile" class="${state.viewMode==='mobile'?'active':''}">Mobile</button></div>`; }
+function currentBlindText(){ return BLIND_LEVELS[state.blindLevel-1] || "To be decided"; }
+function stat(label,value){ return `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">${escapeHtml(value)}</div></div>`; }
+function panel(title, desc, content){ return `<section class="panel"><h2>${title}</h2><p class="desc">${desc}</p>${content}</section>`; }
+function quickActions(t){ return `
+  <label>Select player</label><select id="selectedPlayer"><option value="">Choose player</option>${state.players.map(p=>`<option value="${p.id}" ${state.selectedPlayerId===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join("")}</select>
+  <div class="grid2"><button id="quickRebuy" ${!state.selectedPlayerId||!t.rebuyAllowed?'disabled':''}>Rebuy</button><button class="outline" id="quickAddon" ${!state.selectedPlayerId?'disabled':''}>Add-on</button></div>
+  <button class="outline" style="width:100%;margin-top:12px" id="undo1" ${!state.undoStack.length?'disabled':''}>Undo last action</button>
+  <div class="metrics">${metric("Entries",t.totalEntries)}${metric("Add-ons",t.totalAddOns)}${metric("Active",t.activePlayers)}${metric("Rebuys logged",Math.max(0,t.totalEntries-state.players.length))}</div>`; }
+function metric(label,value){ return `<div class="metric-card"><div class="muted">${label}</div><div class="metric-value">${value}</div></div>`; }
+function blindTimer(){ return `<div class="timer-box"><div class="timer-level">Blind level ${state.blindLevel}</div><div class="timer-text">${formatTimer(state.timerSeconds)}</div></div><div class="grid3"><button id="timerStart">Start</button><button class="secondary" id="timerPause">Pause</button><button class="outline" id="timerReset">Reset</button></div><button class="outline" style="width:100%;margin-top:12px" id="testSound">Test sound</button>`; }
+function playersHtml(t){ return `<div class="add-row"><input id="newPlayer" placeholder="New player name" value=""><button id="addPlayer">Add player</button></div><div class="player-grid">${state.players.map(p=>`<div class="player-card"><div class="player-header"><div><div class="player-name">${escapeHtml(p.name)}</div><div class="muted">Seat ${p.seat}</div></div><span class="badge">${p.status}</span></div><div class="player-stats">${mini("Buy-ins",p.buyIns)}${mini("Add-ons",p.addOns)}${mini("Last rebuy",p.lastRebuyTime||"—")}</div><div class="grid2"><button data-rebuy="${p.id}" ${!t.rebuyAllowed?'disabled':''}>Rebuy</button><button class="outline" data-addon="${p.id}">Add-on</button></div></div>`).join("")}</div>`; }
+function mini(label,value){ return `<div class="mini-stat"><div class="mini-label">${label}</div><div class="mini-value">${escapeHtml(value)}</div></div>`; }
+function activityHtml(){ return `<div class="log-box">${state.activityLog.map(e=>`<div class="log-item"><div><strong>${escapeHtml(e.notes)}</strong><div class="muted">${escapeHtml(e.playerName || e.eventType)}</div></div><span class="log-time">${e.time}</span></div>`).join("")}</div>`; }
+function settingsHtml(){ const s=state.settings; const blindOptions = BLIND_MINUTE_OPTIONS.map(m=>`<option value="${m}" ${Number(s.blindLevelMinutes)===m?"selected":""}>${m} minutes</option>`).join(""); return `<div class="settings-grid">${field("Tournament name",`<input id="tournamentName" value="${escapeHtml(s.tournamentName)}">`)}${field("Buy-in / add-on amount",`<input type="number" id="buyInAmount" value="${s.buyInAmount}"><div class="muted" style="margin-top:6px">Add-ons use the same amount as buy-in.</div>`)}${field("Game start time",`<input type="time" id="startTime" value="${s.startTime}">`)}${field("Blind level minutes",`<select id="blindLevelMinutes">${blindOptions}</select>`)}</div><div class="actions"><button id="startTournament" ${s.gameStarted?'disabled':''}>${s.gameStarted?'Game started':'Start tournament'}</button><button class="outline" id="undo2" ${!state.undoStack.length?'disabled':''}>Undo last action</button><button class="export" id="downloadExcel">Download Excel</button><button class="danger" id="resetAll">Reset tournament</button></div>`; }
+function field(label,input){ return `<div><label>${label}</label>${input}</div>`; }
+function payoutsHtml(t){ return `<div class="finalists-grid"><div>${state.players.map(p=>`<div class="chip-row"><div><div class="player-name">${escapeHtml(p.name)}</div><div class="muted">Only enter chips for the final two players</div></div><input type="number" data-chips="${p.id}" placeholder="Final chips" value="${escapeHtml(p.finalChips)}"></div>`).join("")}</div><div class="payout-box">${payout("Prize pool","",currency(t.prizePool),"")}${payout("1st place",t.finalists[0]?.name||"Not entered yet",currency(t.firstPayout),t.finalists[0]?`${t.finalists[0].chips.toLocaleString("nb-NO")} chips`:"Enter final chips")}${payout("2nd place",t.finalists[1]?.name||"Not entered yet",currency(t.secondPayout),t.finalists[1]?`${t.finalists[1].chips.toLocaleString("nb-NO")} chips`:"Enter final chips")}</div></div>`; }
+function payout(label,name,amount,detail){ return `<div class="payout-panel"><div class="muted">${label}</div>${name?`<div class="payout-title">${escapeHtml(name)}</div>`:""}<div class="big-number">${escapeHtml(amount)}</div>${detail?`<div class="muted">${escapeHtml(detail)}</div>`:""}</div>`; }
+function wireEvents(){
+  const byId = id => document.getElementById(id);
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{ state.viewMode=b.dataset.view; render(); }));
+  byId("selectedPlayer")?.addEventListener("change", e=>{ state.selectedPlayerId=e.target.value; render(); });
+  byId("quickRebuy")?.addEventListener("click", ()=>addRebuy(state.selectedPlayerId)); byId("quickAddon")?.addEventListener("click", ()=>addAddOn(state.selectedPlayerId));
+  byId("addPlayer")?.addEventListener("click", addPlayer); byId("newPlayer")?.addEventListener("keydown", e=>{ if(e.key==='Enter') addPlayer(); });
+  document.querySelectorAll("[data-rebuy]").forEach(b=>b.addEventListener("click",()=>addRebuy(b.dataset.rebuy)));
+  document.querySelectorAll("[data-addon]").forEach(b=>b.addEventListener("click",()=>addAddOn(b.dataset.addon)));
+  document.querySelectorAll("[data-chips]").forEach(i=>i.addEventListener("input",e=>{ updatePlayer(e.target.dataset.chips,p=>({...p, finalChips:e.target.value}), false); render(); }));
+  ["undo1","undo2"].forEach(id=>byId(id)?.addEventListener("click", undoLastAction));
+  byId("timerStart")?.addEventListener("click", startTimer); byId("timerPause")?.addEventListener("click", pauseTimer); byId("timerReset")?.addEventListener("click", resetTimer); byId("testSound")?.addEventListener("click",()=>{ playFluteSound(); pushLog({eventType:"timer",notes:"Timer sound tested."}); render(); });
+  byId("startTournament")?.addEventListener("click", startTournament); byId("downloadExcel")?.addEventListener("click", downloadExcel); byId("resetAll")?.addEventListener("click", resetAll);
+  ["tournamentName","startTime"].forEach(id=>byId(id)?.addEventListener("input", e=>{ state.settings[id]=e.target.value; render(); }));
+  ["buyInAmount","blindLevelMinutes"].forEach(id=>byId(id)?.addEventListener("input", e=>{ state.settings[id]=Number(e.target.value||0); if(id==='blindLevelMinutes') state.timerSeconds=state.settings.blindLevelMinutes*60; render(); }));
+  byId("blindLevelMinutes")?.addEventListener("change", e=>{ state.settings.blindLevelMinutes=Number(e.target.value||30); state.timerSeconds=state.settings.blindLevelMinutes*60; render(); });
+}
+function updatePlayer(id, updater, rerender=true){ state.players = state.players.map(p=>p.id===id ? updater(p) : p); if(rerender) render(); }
+function addPlayer(){ const input=document.getElementById("newPlayer"); const clean=(input?.value||"").trim(); if(!clean) return; const t=totals(); saveUndoSnapshot(); state.players.push({ id:createId(), name:clean, seat:state.players.length+1, status:"active", buyIns:state.settings.gameStarted?0:1, addOns:0, lastRebuyTime:null, finalChips:"" }); pushLog({ eventType:"player_added", playerName:clean, amount:state.settings.gameStarted?0:state.settings.buyInAmount, buyInCount:state.settings.gameStarted?0:1, prizePool:t.prizePool+(state.settings.gameStarted?0:state.settings.buyInAmount), notes:state.settings.gameStarted?`${clean} added to the game.`:`${clean} added with initial buy-in recorded.` }); render(); }
+function startTournament(){ saveUndoSnapshot(); state.settings.gameStarted=true; state.players=state.players.map(p=>({...p, buyIns:p.buyIns||1})); state.timerSeconds=state.settings.blindLevelMinutes*60; state.blindLevel=1; pushLog({eventType:"start", notes:`Tournament started at ${state.settings.startTime}. Rebuys and add-ons can be registered by the tournament director.`}); render(); }
+function addRebuy(id){ const player=state.players.find(p=>p.id===id); const t=totals(); if(!player || !t.rebuyAllowed) return; saveUndoSnapshot(); updatePlayer(id,p=>({...p,buyIns:p.buyIns+1,status:"active",lastRebuyTime:nowTimeValue()}),false); pushLog({eventType:"rebuy",playerName:player.name,amount:state.settings.buyInAmount,buyInCount:player.buyIns+1,prizePool:t.prizePool+state.settings.buyInAmount,notes:`${player.name} rebuy registered (${currency(state.settings.buyInAmount)}).`}); render(); }
+function addAddOn(id){ const player=state.players.find(p=>p.id===id); const t=totals(); if(!player) return; saveUndoSnapshot(); updatePlayer(id,p=>({...p,addOns:p.addOns+1}),false); pushLog({eventType:"addon",playerName:player.name,amount:state.settings.buyInAmount,addOnCount:player.addOns+1,prizePool:t.prizePool+state.settings.buyInAmount,notes:`${player.name} add-on registered (${currency(state.settings.buyInAmount)}).`}); render(); }
+function undoLastAction(){ const snap=state.undoStack[0]; if(!snap) return; state.players=snap.players; state.settings=snap.settings; state.activityLog=[{id:createId(),time:nowTimeValue(),eventType:"undo",notes:"Previous action undone."},...snap.activityLog]; state.undoStack=state.undoStack.slice(1); render(); }
+function startTimer(){ if(timerInterval) return; state.timerRunning=true; timerInterval=setInterval(()=>{ if(state.timerSeconds<=1){ playFluteSound(); state.blindLevel += 1; state.timerSeconds=state.settings.blindLevelMinutes*60; pushLog({eventType:"timer",notes:`Blind level ${state.blindLevel} started (${currentBlindText()}).`}); } else state.timerSeconds -= 1; render(); },1000); render(); }
+function pauseTimer(){ clearInterval(timerInterval); timerInterval=null; state.timerRunning=false; render(); }
+function resetTimer(){ pauseTimer(); state.timerSeconds=state.settings.blindLevelMinutes*60; pushLog({eventType:"timer",notes:`Blind timer reset to ${state.settings.blindLevelMinutes} minutes.`}); render(); }
+function playFluteSound(){ try { const AudioContextClass = window.AudioContext || window.webkitAudioContext; if(!AudioContextClass) return; const ctx = audioContext || new AudioContextClass(); audioContext = ctx; [880,1046.5,1318.5].forEach((frequency,index)=>{ const oscillator=ctx.createOscillator(); const gain=ctx.createGain(); oscillator.type="sine"; oscillator.frequency.setValueAtTime(frequency,ctx.currentTime+index*.18); gain.gain.setValueAtTime(.0001,ctx.currentTime+index*.18); gain.gain.exponentialRampToValueAtTime(.25,ctx.currentTime+index*.18+.03); gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+index*.18+.16); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(ctx.currentTime+index*.18); oscillator.stop(ctx.currentTime+index*.18+.18); }); } catch(e){} }
+function exportRows(){ const t=totals(); const fallback = { export_timestamp:"", tournament_name:"", log_time:"", player_name:"", event_type:"", amount_nok:"", is_buy_in_or_rebuy:"", is_addon:"", buy_in_count_after_event:"", addon_count_after_event:"", prize_pool_after_event:"", blind_level:"", first_place_player:"", first_place_chips:"", first_place_payout_nok:"", second_place_player:"", second_place_chips:"", second_place_payout_nok:"", notes:"" };
+  const rows = state.activityLog.slice().reverse().map(entry=>({ export_timestamp:timestampValue(), tournament_name:state.settings.tournamentName, log_time:entry.time, player_name:entry.playerName||"", event_type:entry.eventType, amount_nok:entry.amount ?? "", is_buy_in_or_rebuy:entry.eventType==="rebuy"||entry.eventType==="player_added"?"yes":"no", is_addon:entry.eventType==="addon"?"yes":"no", buy_in_count_after_event:entry.buyInCount ?? "", addon_count_after_event:entry.addOnCount ?? "", prize_pool_after_event:entry.prizePool ?? t.prizePool, blind_level:state.blindLevel, first_place_player:t.finalists[0]?.name||"", first_place_chips:t.finalists[0]?.chips||"", first_place_payout_nok:t.firstPayout||"", second_place_player:t.finalists[1]?.name||"", second_place_chips:t.finalists[1]?.chips||"", second_place_payout_nok:t.secondPayout||"", notes:entry.notes }));
+  return rows.length ? rows : [fallback]; }
+function downloadExcel(){ const rows=exportRows(); const headers=Object.keys(rows[0]); const table = `<table><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${headers.map(h=>`<td>${escapeHtml(r[h])}</td>`).join("")}</tr>`).join("")}</tbody></table>`; const html = `<!doctype html><html><head><meta charset="utf-8"></head><body>${table}</body></html>`; const blob = new Blob([html], { type:"application/vnd.ms-excel;charset=utf-8;" }); const url=URL.createObjectURL(blob); const link=document.createElement("a"); link.href=url; link.download=`${state.settings.tournamentName.replaceAll(" ","_")}_activity_export.xls`; link.click(); URL.revokeObjectURL(url); pushLog({eventType:"system",notes:"Activity log exported to Excel."}); render(); }
+function resetAll(){ if(!confirm("Reset the whole tournament?")) return; localStorage.removeItem(STORAGE_KEY); pauseTimer(); state={ settings:{...defaultSettings}, players:[], activityLog:[{id:createId(), time:nowTimeValue(), eventType:"system", notes:"Tournament lobby created."}], undoStack:[], newPlayerName:"", selectedPlayerId:"", timerSeconds:DEFAULT_TIMER_SECONDS, timerRunning:false, blindLevel:1, viewMode:"web" }; render(); }
+render();
+</script>
+</body>
+</html>
